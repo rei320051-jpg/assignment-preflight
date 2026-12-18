@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>交前一刻 · 作业预检</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <link rel="icon" href="/static/mark.svg" />
+    <script src="/static/guidance.js" defer></script>
+    <script src="/static/evidence.js" defer></script>
+    <script src="/static/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <strong
+          ><img src="/static/mark.svg" width="36" alt="" />交前一刻</strong
+        >
+        <button id="demo"><i data-icon="play"></i>体验示例</button>
+        <button id="clear" hidden><i data-icon="reset"></i>清空</button>
+        <button id="help"><i data-icon="help"></i>使用帮助</button>
+      </nav>
+    </header>
+    <main>
+      <div class="hero">
+        <h1>提交前，再检查一遍<span>。</span></h1>
+        <p>对照老师的要求，逐条检查作业，找出遗漏。</p>
+      </div>
+      <div id="msg" role="status"></div>
+      <form class="sheet">
+        <div class="grid">
+          <section>
+            <div class="line">
+              <h2><em>1</em>老师的要求</h2>
+              <button type="button" class="link" id="paste">
+                <i data-icon="paste"></i>粘贴文字
+              </button>
+            </div>
+            <input
+              hidden
+              type="file"
+              id="source"
+              accept=".pdf,.docx,.pptx,.txt,.md"
+            />
+            <div id="left">
+              <button type="button" id="upload" class="drop">
+                <img src="/static/paper.svg" alt="" />
+                <span><b>选择文件</b> 或拖入要求文档</span>
+                <small>PDF、DOCX、PPTX、TXT、MD</small>
+              </button>
+              <div id="editor" hidden>
+                <div class="line" id="sourceName"></div>
+                <details id="picker" hidden>
+                  <summary>调整页码</summary>
+                  <div id="pages"></div>
+                </details>
+                <textarea
+                  id="text"
+                  aria-label="老师的要求"
+                  placeholder="粘贴老师的要求，每行写一条。例如&#10;提交单个 Python 源文件&#10;实现函数 solve"
+                ></textarea>
+                <small id="hint"></small>
+                <button type="button" class="link" id="compile">
+                  预览检查规则
+                </button>
+              </div>
+            </div>
+          </section>
+          <section>
+            <div class="line">
+              <h2><em>2</em>我的作业</h2>
+              <small>支持多选</small>
+            </div>
+            <input type="file" name="new" multiple hidden />
+            <div id="right">
+              <button class="drop" id="homework" type="button">
+                <img src="/static/folder.svg" alt="" />
+                <span><b>选择文件</b> 或拖入作业</span>
+                <small>文档、代码、网页或 ZIP 压缩包</small>
+              </button>
+              <div id="files" hidden></div>
+            </div>
+          </section>
+        </div>
+        <details id="rules" hidden>
+          <summary></summary>
+          <div></div>
+        </details>
+        <details id="extras">
+          <summary>
+            <i data-icon="tune"></i>更多选项
+            <small>起始模板、对比旧版、AI 提取</small><i data-icon="down"></i>
+          </summary>
+          <div class="options">
+            <label
+              >起始模板<input
+                type="file"
+                aria-label="起始模板"
+                name="template"
+                accept=".py"
+              /><small>用老师的 .py 模板检查待实现的方法</small></label
+            >
+            <label
+              >修改前的作业<input
+                type="file"
+                aria-label="修改前的作业"
+                name="old"
+                multiple
+              /><small>可多选，用于对比已解决的问题</small></label
+            >
+          </div>
+          <label><input type="checkbox" id="ai" /> 使用学校 AI 提取要求</label>
+          <small
+            >启用后，预览或检查时会将框内要求发给
+            ECNU，请先删除个人信息。作业文件留在本机。</small
+          >
+        </details>
+        <footer>
+          <small
+            ><i data-icon="shield"></i
+            ><span id="privacy">仅在本机检查，文件不上传</span></small
+          >
+          <button class="primary" type="submit">
+            开始检查<i data-icon="arrow"></i>
+          </button>
+        </footer>
+      </form>
+      <section class="sheet" id="results" hidden tabindex="-1"></section>
+      <dialog>
+        <div class="line">
+          <h2>如何检查作业</h2>
+          <button id="close">关闭</button>
+        </div>
+        <h3>1　放入老师的要求</h3>
+        <p>
+          上传 PDF、DOCX、PPTX、TXT 或
+          MD，或粘贴文字。核对推荐页码和提取的文字，图片、扫描件和表格可能漏读。默认离线，学校
+          AI 需要预先配置密钥。
+        </p>
+        <h3>2　选择准备提交的文件</h3>
+        <p>
+          支持多份文件或一个 ZIP。单文件最多 30 MiB，表单合计最多 61
+          MiB。需要比对修改前的作业或起始模板时，展开「更多选项」。
+        </p>
+        <h3>3　查看检查结果</h3>
+        <p>
+          先看未通过和需要确认的项目，展开条目可查看要求原文。检查不会运行代码，提交前仍需自行验证。
+        </p>
+        <p>
+          没有要求文档？单独选择一个 ZIP，可按内置 Python 六项规则检查
+          main.py、solve 和 README.md。
+        </p>
+      </dialog>
+    </main>
+  </body>
+</html>
