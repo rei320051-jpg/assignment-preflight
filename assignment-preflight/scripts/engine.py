@@ -21,11 +21,11 @@ from compiler_core import (
 MB = 1024**2
 
 
-def build(text, ai=False, provider="ecnu"):
+def build(text, ai=False):
     src = lines(text)
     suggestions = {}
     if ai:
-        preds = infer(src) if provider=="ecnu" else infer(src,provider)
+        preds = infer(src)
         if not isinstance(preds, list):
             raise ValueError("模型格式不正确")
         for p in preds[:180]:

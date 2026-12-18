@@ -93,9 +93,10 @@ def problem(e):
 def compile_api():
     try:
         payload = request.get_json()
-        provider = payload.get("provider","ecnu") if payload.get("ai") is True else "local"
-        rules = engine.build(payload["text"], provider!="local", provider)
-        return jsonify(rules=rules, signature=sign(rules), provider=provider)
+        if payload.get("ai") is True and payload.get("provider","ecnu") != "ecnu":
+            raise ValueError("当前仅支持 ECNU，请刷新页面后重新确认。")
+        rules = engine.build(payload["text"], payload.get("ai") is True)
+        return jsonify(rules=rules, signature=sign(rules))
     except Exception as e:
         return problem(e)
 

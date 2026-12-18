@@ -75,7 +75,6 @@ def brief(new, old=None):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--provider",choices=("shanghai","yuanjing","ecnu"), default="ecnu")
     p.add_argument("--requirements", required=True, type=Path)
     p.add_argument("--pages", default="auto", help="auto / all / 4,5,6")
     p.add_argument("--template", type=Path)
@@ -115,7 +114,7 @@ def main():
         return
     if not args.files:
         raise ValueError("请选择作业文件")
-    rules = engine.build(text, args.ai, args.provider)
+    rules = engine.build(text, args.ai)
     ref = read(args.template) if args.template else None
 
     def run(files):

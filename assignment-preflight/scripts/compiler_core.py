@@ -164,44 +164,19 @@ PROMPT = """把教师作业要求编译为 JSON 对象 {"rules":[{"i":行编号,
 single_py 单一 Python 源文件；imports 第三方库在开头引入；syntax 命令行可运行的语法预检，同时manual保留运行效果；loop 类内循环，arg为类名；methods 指定类全部待实现方法，arg为类名；calls 在末尾测试所有功能；zip_readme 仅交ZIP时含readme；filename 明确指定文件名，arg为原名，忽略xxx.py和起始模板；function 顶层函数名；class 类名；extension 必交文件类型，arg用逗号分隔可选后缀；pages PDF最大页数；size 最大MB；words 单个章节字数范围，arg为章节标题；section 必含章节标题；html_pages 最少网页数；html_tags 网页元素；web_stack 网页技术组成；advice 加分或可选；manual 其它语义、运行、邮件、时间、主观要求。未说明参数用空字符串。参数只能来自原文，数字程序自取。每条有意义的要求都要覆盖。不输出解释。"""
 
 
-PROVIDERS = {
-    "shanghai": (
-        "上海智慧教育平台",
-        "SHEDU_API_KEY",
-        "deepseek-v4.1-flash",
-        "https://b-smile.shec.edu.cn/v1/chat/completions",
-    ),
-    "yuanjing": (
-        "联通元景",
-        "YUANJING_API_KEY",
-        "yuanjing-70b-chat",
-        "https://maas-api.ai-yuanjing.com/openapi/compatible-mode/v1/chat/completions",
-    ),
-    "ecnu": (
-        "ECNU",
-        "ECNU_API_KEY",
-        "ecnu-plus",
-        "https://chat.ecnu.edu.cn/open/api/v1/chat/completions",
-    ),
-}
-
-
-def infer(src, provider="ecnu"):
+def infer(src):
     import requests
     import json
 
-    if not isinstance(provider, str) or provider not in PROVIDERS:
-        raise ValueError("不支持该模型平台")
-    name, env, default, url = PROVIDERS[provider]
-    key = os.getenv(env) or (
-        os.getenv("ChatECNU-API-KEY") if provider == "ecnu" else None
-    )
+    name = "ECNU"
+    url = "https://chat.ecnu.edu.cn/open/api/v1/chat/completions"
+    key = os.getenv("ECNU_API_KEY") or os.getenv("ChatECNU-API-KEY")
     if not key or not key.strip():
-        raise ValueError(
-            f"{name} 未配置 {env}。请配置后重启应用，或取消 AI 勾选使用离线检查。"
-        )
+        raise ValueError("未配置 ECNU_API_KEY，请配置后重启，或取消勾选使用离线检查。")
     body = dict(
-        model=os.getenv(env.replace("_API_KEY", "_MODEL")) or default,
+        model="ecnu-plus",
+        thinking={"type":"disabled"},
+        response_format={"type":"json_object"},
         messages=[
             dict(role="system", content=PROMPT),
             dict(
@@ -215,10 +190,6 @@ def infer(src, provider="ecnu"):
         max_tokens=3500,
         temperature=0,
     )
-    if provider == "ecnu":
-        body.update(
-            thinking={"type": "disabled"}, response_format={"type": "json_object"}
-        )
     try:
         r = requests.post(
             url,

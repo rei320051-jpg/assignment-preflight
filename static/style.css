@@ -822,19 +822,3 @@ blockquote {
     padding: 5px;
   }
 }
-
-.providers {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  align-items: center;
-  margin: 10px 0;
-}
-.providers select {
-  font: inherit;
-  color: var(--ink);
-  border: 1px solid #cacbe0;
-  border-radius: 8px;
-  background: white;
-  padding: 6px;
-}
