@@ -41,20 +41,35 @@ async function post(endpoint, body, json = false) {
   if (!r.ok) throw Error(result.error || "请求失败");
   return result;
 }
+const provider = $("#provider"),
+  providerName = () => provider.selectedOptions[0].textContent;
+const requested = new URLSearchParams(location.search).get("provider");
+if (["shanghai", "yuanjing", "ecnu"].includes(requested)) {
+  provider.value = requested;
+  provider.selectedOptions[0].defaultSelected = true;
+  $("#extras").open = true;
+}
 async function compile(id) {
   if (!text.value.trim()) throw Error("请先填入要求");
   if (compiled) return compiled;
-  notice(ai.checked ? "正在用学校 AI 编译要求…" : "正在提取本地规则…");
+  notice(
+    ai.checked
+      ? "正在用 " + providerName() + " 提取要求…"
+      : "正在提取本地规则…",
+  );
   const data = await post(
     "/compile",
-    { text: text.value, ai: ai.checked },
+    { text: text.value, ai: ai.checked, provider: provider.value },
     true,
   );
   if (id !== version) throw Error("内容已更改");
   compiled = data;
   rules.hidden = false;
   rules.querySelector("summary").textContent =
-    "查看 " + data.rules.length + " 条检查规则及来源";
+    (ai.checked ? providerName() + " 已响应 · " : "") +
+    "查看 " +
+    data.rules.length +
+    " 条检查规则及来源";
   const list = rules.querySelector("div");
   list.replaceChildren();
   for (const x of data.rules) {
@@ -189,7 +204,7 @@ function updateOptions() {
     if (!removeExtra[name].hidden)
       active.push(name === "old" ? "对比旧版" : "起始模板");
   }
-  if (ai.checked) active.push("学校 AI");
+  if (ai.checked) active.push(providerName());
   $("#extras summary small").textContent = active.length
     ? "已选 " + active.join("、")
     : "起始模板、对比旧版、AI 提取";
@@ -206,7 +221,7 @@ function update() {
   $("#privacy").textContent = zipOnly()
     ? "将使用内置 Python ZIP 六项规则"
     : ai.checked
-      ? "仅要求文字会发给 ECNU，作业留在本机"
+      ? "要求文字发给 " + providerName() + "，作业留在本机"
       : "仅在本机检查，文件不上传";
 }
 function edit(name) {
@@ -243,7 +258,7 @@ function busy(on) {
   reading = on;
   msg.classList.toggle("busy", on);
   for (const b of document.querySelectorAll(
-    "form button, form input, form textarea,#demo",
+    "form button, form select, form input, form textarea,#demo",
   ))
     b.disabled = on;
 }
@@ -327,6 +342,10 @@ text.oninput = () => {
   ai.checked = false;
   reset(true);
 };
+provider.onchange = () => {
+  ai.checked = false;
+  reset(true);
+};
 ai.onchange = () => reset(true);
 for (const key of ["old", "template"])
   form.elements[key].onchange = () => reset();
@@ -407,6 +426,17 @@ function render(d, demo) {
               " 页（以编辑框为准）"
             : ""),
     );
+  if (!demo && !zipOnly() && ai.checked && compiled) {
+    const count = compiled.rules.filter((r) => r.origin.includes("AI")).length;
+    el(
+      "small",
+      " · " +
+        providerName() +
+        " 已响应，" +
+        count +
+        " 条规则经 AI 与本机交叉核对",
+    );
+  }
   if (d.old) {
     const solved = el("details", "");
     solved.className = "resolved";
@@ -495,8 +525,11 @@ function render(d, demo) {
         el("h3", act.title, left);
         const manualItem = x.op === "manual";
         if (x.problems?.length) {
-          el("div", act.where + " · 方法缺失或只有占位语句，点击定义行定位", left).className =
-            "reason";
+          el(
+            "div",
+            act.where + " · 方法缺失或只有占位语句，点击定义行定位",
+            left,
+          ).className = "reason";
           const methods = el("div", "", left);
           methods.className = "methods";
           for (const [i, item] of x.problems.entries()) {

@@ -93,8 +93,9 @@ def problem(e):
 def compile_api():
     try:
         payload = request.get_json()
-        rules = engine.build(payload["text"], payload.get("ai") is True)
-        return jsonify(rules=rules, signature=sign(rules))
+        provider = payload.get("provider","ecnu") if payload.get("ai") is True else "local"
+        rules = engine.build(payload["text"], provider!="local", provider)
+        return jsonify(rules=rules, signature=sign(rules), provider=provider)
     except Exception as e:
         return problem(e)
 

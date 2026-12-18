@@ -164,15 +164,44 @@ PROMPT = """把教师作业要求编译为 JSON 对象 {"rules":[{"i":行编号,
 single_py 单一 Python 源文件；imports 第三方库在开头引入；syntax 命令行可运行的语法预检，同时manual保留运行效果；loop 类内循环，arg为类名；methods 指定类全部待实现方法，arg为类名；calls 在末尾测试所有功能；zip_readme 仅交ZIP时含readme；filename 明确指定文件名，arg为原名，忽略xxx.py和起始模板；function 顶层函数名；class 类名；extension 必交文件类型，arg用逗号分隔可选后缀；pages PDF最大页数；size 最大MB；words 单个章节字数范围，arg为章节标题；section 必含章节标题；html_pages 最少网页数；html_tags 网页元素；web_stack 网页技术组成；advice 加分或可选；manual 其它语义、运行、邮件、时间、主观要求。未说明参数用空字符串。参数只能来自原文，数字程序自取。每条有意义的要求都要覆盖。不输出解释。"""
 
 
-def infer(src):
+PROVIDERS = {
+    "shanghai": (
+        "上海智慧教育平台",
+        "SHEDU_API_KEY",
+        "deepseek-v4.1-flash",
+        "https://b-smile.shec.edu.cn/v1/chat/completions",
+    ),
+    "yuanjing": (
+        "联通元景",
+        "YUANJING_API_KEY",
+        "yuanjing-70b-chat",
+        "https://maas-api.ai-yuanjing.com/openapi/compatible-mode/v1/chat/completions",
+    ),
+    "ecnu": (
+        "ECNU",
+        "ECNU_API_KEY",
+        "ecnu-plus",
+        "https://chat.ecnu.edu.cn/open/api/v1/chat/completions",
+    ),
+}
+
+
+def infer(src, provider="ecnu"):
     import requests
     import json
 
-    key = os.getenv("ECNU_API_KEY") or os.getenv("ChatECNU-API-KEY")
-    if not key:
-        raise ValueError("没有学校模型配置，可选本地模式")
+    if not isinstance(provider, str) or provider not in PROVIDERS:
+        raise ValueError("不支持该模型平台")
+    name, env, default, url = PROVIDERS[provider]
+    key = os.getenv(env) or (
+        os.getenv("ChatECNU-API-KEY") if provider == "ecnu" else None
+    )
+    if not key or not key.strip():
+        raise ValueError(
+            f"{name} 未配置 {env}。请配置后重启应用，或取消 AI 勾选使用离线检查。"
+        )
     body = dict(
-        model="ecnu-plus",
+        model=os.getenv(env.replace("_API_KEY", "_MODEL")) or default,
         messages=[
             dict(role="system", content=PROMPT),
             dict(
@@ -182,23 +211,49 @@ def infer(src):
                 ),
             ),
         ],
-        thinking={"type": "disabled"},
-        response_format={"type": "json_object"},
+        stream=False,
         max_tokens=3500,
         temperature=0,
     )
+    if provider == "ecnu":
+        body.update(
+            thinking={"type": "disabled"}, response_format={"type": "json_object"}
+        )
     try:
         r = requests.post(
-            "https://chat.ecnu.edu.cn/open/api/v1/chat/completions",
-            headers={"Authorization": "Bearer " + key},
+            url,
+            headers={"Authorization": "Bearer " + key.strip()},
             json=body,
             allow_redirects=False,
             timeout=(6, 65),
         )
-        r.raise_for_status()
-        return json.loads(r.json()["choices"][0]["message"]["content"])["rules"]
-    except Exception as e:
-        raise ValueError("学校接口调用或格式校验失败，请重试或切换本地模式") from e
+    except Exception:
+        raise ValueError(f"{name} 连接失败，请检查网络。") from None
+    if r.status_code != 200:
+        reason = {
+            401: "请核对密钥及有效期",
+            403: "请核对密钥和模型权限",
+            429: "请检查调用频率及剩余额度",
+            400: "请核对模型名称与参数",
+        }.get(r.status_code, "请核对服务状态")
+        raise ValueError(f"{name} HTTP {r.status_code}，{reason}。")
+    try:
+        reply = r.json()["choices"][0]
+        if reply.get("finish_reason") in ("length", "content_filter"):
+            raise ValueError()
+        content = reply["message"]["content"].strip()
+        content = re.sub(r"^<think>.*?</think>\s*", "", content, flags=re.S)
+        match = re.fullmatch(
+            r"\x60{3}(?:json)?\s*(.*?)\s*\x60{3}", content, re.S | re.I
+        )
+        result = json.loads(match[1] if match else content)["rules"]
+        if not isinstance(result, list):
+            raise ValueError()
+        return result
+    except Exception:
+        raise ValueError(
+            f"{name} 未返回完整的规则列表，请缩短要求或切换离线模式。"
+        ) from None
 
 
 def local(t):
@@ -244,7 +299,10 @@ def local(t):
             r"([\u4e00-\u9fffA-Za-z]{2,18})\s*[(：:]?[^0-9]*\d+\s*[-~至—]\s*\d+\s*字",
         ),
         ("function", r"(?:函数|def)\s*([a-zA-Z_]\w*)"),
-        ("filename", r"(?:命名为|文件名(?:必须)?为|必须包含)\s*([\w.-]+\.[a-zA-Z0-9]+)"),
+        (
+            "filename",
+            r"(?:命名为|文件名(?:必须)?为|必须包含)\s*([\w.-]+\.[a-zA-Z0-9]+)",
+        ),
     ]:
         m = re.search(pattern, t, re.ASCII)
         if m:
@@ -273,4 +331,3 @@ def local(t):
     ):
         return [("extension", re.search("pdf|docx|pptx|py|txt", low)[0])]
     return []
-
