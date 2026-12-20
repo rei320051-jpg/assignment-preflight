@@ -164,17 +164,42 @@ PROMPT = """把教师作业要求编译为 JSON 对象 {"rules":[{"i":行编号,
 single_py 单一 Python 源文件；imports 第三方库在开头引入；syntax 命令行可运行的语法预检，同时manual保留运行效果；loop 类内循环，arg为类名；methods 指定类全部待实现方法，arg为类名；calls 在末尾测试所有功能；zip_readme 仅交ZIP时含readme；filename 明确指定文件名，arg为原名，忽略xxx.py和起始模板；function 顶层函数名；class 类名；extension 必交文件类型，arg用逗号分隔可选后缀；pages PDF最大页数；size 最大MB；words 单个章节字数范围，arg为章节标题；section 必含章节标题；html_pages 最少网页数；html_tags 网页元素；web_stack 网页技术组成；advice 加分或可选；manual 其它语义、运行、邮件、时间、主观要求。未说明参数用空字符串。参数只能来自原文，数字程序自取。每条有意义的要求都要覆盖。不输出解释。"""
 
 
+def ai_settings():
+    import json
+    from pathlib import Path as FilePath
+    from urllib.parse import urlsplit
+
+    url = os.getenv("PREFLIGHT_AI_URL", "").strip()
+    model = os.getenv("PREFLIGHT_AI_MODEL", "").strip()
+    key = os.getenv("PREFLIGHT_AI_KEY", "").strip()
+    # Only use a complete set of environment settings or a single user profile.
+    if not (url or model or key) and os.getenv("LOCALAPPDATA"):
+        profile = FilePath(os.environ["LOCALAPPDATA"]) / "assignment-preflight" / "ai.json"
+        try:
+            data = json.loads(profile.read_text(encoding="utf-8-sig"))
+            url, model = data["url"].strip(), data["model"].strip()
+            key = os.getenv(data["key_env"], "").strip()
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            raise ValueError("AI 提取尚未配置，请检查本机设置或使用离线检查。") from None
+    if not (url and model and key):
+        raise ValueError("AI 提取配置不完整，请检查本机设置或使用离线检查。")
+    try:
+        target = urlsplit(url)
+        if target.scheme != "https" or not target.hostname or target.username:
+            raise ValueError()
+    except ValueError:
+        raise ValueError("请配置有效的 HTTPS 地址。") from None
+    return url, model, key
+
+
 def infer(src):
     import requests
     import json
 
-    name = "ECNU"
-    url = "https://chat.ecnu.edu.cn/open/api/v1/chat/completions"
-    key = os.getenv("ECNU_API_KEY") or os.getenv("ChatECNU-API-KEY")
-    if not key or not key.strip():
-        raise ValueError("未配置 ECNU_API_KEY，请配置后重启，或取消勾选使用离线检查。")
+    name = "AI 提取服务"
+    url, model, key = ai_settings()
     body = dict(
-        model="ecnu-plus",
+        model=model,
         thinking={"type":"disabled"},
         response_format={"type":"json_object"},
         messages=[

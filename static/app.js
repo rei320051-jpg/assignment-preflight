@@ -44,7 +44,7 @@ async function post(endpoint, body, json = false) {
 async function compile(id) {
   if (!text.value.trim()) throw Error("请先填入要求");
   if (compiled) return compiled;
-  notice(ai.checked ? "正在用 ECNU AI 提取要求…" : "正在提取本地规则…");
+  notice(ai.checked ? "正在用 AI 提取要求…" : "正在提取本地规则…");
   const data = await post(
     "/compile",
     { text: text.value, ai: ai.checked },
@@ -189,7 +189,7 @@ function updateOptions() {
     if (!removeExtra[name].hidden)
       active.push(name === "old" ? "对比旧版" : "起始模板");
   }
-  if (ai.checked) active.push("ECNU AI");
+  if (ai.checked) active.push("AI 辅助提取");
   $("#extras summary small").textContent = active.length
     ? "已选 " + active.join("、")
     : "起始模板、对比旧版、AI 提取";
@@ -206,7 +206,7 @@ function update() {
   $("#privacy").textContent = zipOnly()
     ? "将使用内置 Python ZIP 六项规则"
     : ai.checked
-      ? "仅要求文字会发给 ECNU，作业留在本机"
+      ? "仅要求文字发送至外部 AI 服务，作业留在本机"
       : "仅在本机检查，文件不上传";
 }
 function edit(name) {
@@ -398,7 +398,7 @@ function render(d, demo) {
   }
   if (!demo && !zipOnly() && ai.checked && compiled) {
     const count = compiled.rules.filter((r) => r.origin.includes("AI")).length;
-    el("small", " · ECNU 已响应，" + count + " 条规则经 AI 与本机交叉核对");
+    el("small", " · AI 提取完成，" + count + " 条规则经 AI 与本机交叉核对");
   }
   if (d.old) {
     const solved = el("details", "");
